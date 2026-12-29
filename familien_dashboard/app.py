@@ -14,6 +14,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import yaml
 from renderer import ConfigError, render, route
+from support import support_package
 
 ROOT=Path("/data")/"familien_dashboard"
 STATE=ROOT/"state.json"
@@ -169,7 +170,7 @@ def page():
     <form method="post" action="./"><input type="hidden" name="csrf" value="{CSRF}">{buttons}</form><p class="small muted">Für aktuellen Status Seite neu laden. Rollback deaktiviert die Automatik.</p></section>
     <section class="panel"><h2>Einmalige Einrichtung</h2><p>Kalender und weitere Entitäten in der HA-App-Konfiguration hinterlegen, speichern und App neu starten. Dann Dashboard erstellen. Vorhandene abweichende Dateien werden nicht überschrieben.</p>
     <p>Backup anlegen und folgende Einstellungen zur vorhandenen <code>configuration.yaml</code> ergänzen (keine doppelten Schlüssel):</p><pre>{e(snippet)}</pre>
-    <p>HA-Konfiguration prüfen und neu starten. Bei vorhandener GUI-Version zuerst einen anderen Dashboard-Pfad wählen und testen. Bestehende Automationen, Helfer und Ressourcen bleiben unverändert.</p><p>Die HA-App aktualisiert das Design beim Start, wenn Automatik eingeschaltet ist. App-Updates kommen aus dem Home-Assistant-App-Store. Nach einem Rollback die Automatik erst bei einer geprüften neuen Version wieder einschalten.</p></section></main></body></html>""".encode()
+    <p>Optional: <a style="color:#9edbff" href="./support.yaml">Zusatzfunktionen als HA-Paket herunterladen</a> (Eingangskamera/Klingel, Zeitsteuerung und Essenskalender; nur wenn konfiguriert). Keine automatische Installation, vorhandene Automationen behalten.</p><p>HA-Konfiguration prüfen und neu starten. Bei vorhandener GUI-Version zuerst einen anderen Dashboard-Pfad wählen und testen. Bestehende Automationen, Helfer und Ressourcen bleiben unverändert.</p><p>Die HA-App aktualisiert das Design beim Start, wenn Automatik eingeschaltet ist. App-Updates kommen aus dem Home-Assistant-App-Store. Nach einem Rollback die Automatik erst bei einer geprüften neuen Version wieder einschalten.</p></section></main></body></html>""".encode()
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*_): pass
@@ -178,7 +179,18 @@ class Handler(BaseHTTPRequestHandler):
         return True
     def do_GET(self):
         if not self.allowed(): return
-        if urllib.parse.urlsplit(self.path).path not in ("/",""): self.send_error(404); return
+        path=urllib.parse.urlsplit(self.path).path
+        if path == "/support.yaml":
+            try: data=support_package(OPTS)
+            except ConfigError as exc:
+                self.send_error(400, str(exc).encode("ascii","replace").decode()); return
+            self.send_response(200)
+            for k,v in {"Content-Type":"application/yaml; charset=utf-8",
+                        "Content-Disposition":'attachment; filename="familien_dashboard_support.yaml"',
+                        "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff",
+                        "Content-Length":str(len(data))}.items(): self.send_header(k,v)
+            self.end_headers(); self.wfile.write(data); return
+        if path not in ("/",""): self.send_error(404); return
         data=page()
         self.send_response(200)
         for k,v in {"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'","X-Content-Type-Options":"nosniff","Content-Length":str(len(data))}.items(): self.send_header(k,v)
