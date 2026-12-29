@@ -1,7 +1,7 @@
 """Generate optional local HA support YAML. Never install or execute it."""
 import re
 import yaml
-from renderer import ConfigError, optional_entity
+from renderer import ConfigError, optional_entity, route
 
 def support_package(opts):
     result = {}
@@ -96,6 +96,27 @@ def support_package(opts):
                  "response_variable": "meals"},
                 {"action": "input_text.set_value", "target": {"entity_id": target}, "data": {"value": value}},
             ],
+        })
+    delay=opts.get("return_after_minutes",0)
+    if type(delay) is not int or not 0<=delay<=60:
+        raise ConfigError("Rückkehr: 0–60 Minuten")
+    if delay:
+        active=optional_entity(opts,"browser_activity_entity",{"binary_sensor"})
+        path=optional_entity(opts,"browser_path_entity",{"sensor"})
+        # Require a known bell signal to avoid navigating immediately around a ring.
+        if not active or not path or not doorbell or not re.fullmatch(r"[A-Za-z0-9_-]+",browser):
+            raise ConfigError("Rückkehr benötigt Browser-ID, Aktivitäts-/Pfadsensor und Klingelkontakt")
+        if delay<3 or delay*60 <= opts.get("camera_timeout_seconds",30):
+            raise ConfigError("Rückkehr frühestens nach 3 Minuten und nach dem Kamera-Timeout")
+        base="/"+route(opts)
+        automations.append({
+            "id":"fd_kalender_rueckkehr","alias":"FamilienDashboard – Zurück zum Kalender",
+            "initial_state":False,"mode":"single",
+            "triggers":[{"trigger":"state","entity_id":active,"to":"off","for":{"minutes":delay}}],
+            "conditions":[{"condition":"state","entity_id":active,"state":"off"},
+                {"condition":"state","entity_id":doorbell,"state":"off","for":{"minutes":delay}},
+                {"condition":"template","value_template":"{{ states('"+path+"') in ['"+base+"/monat', '"+base+"/einkauf'] }}"}],
+            "actions":[{"action":"browser_mod.navigate","data":{"browser_id":[browser],"path":base+"/kalender"}}],
         })
     if opts.get("export_helpers", False):
         # Explicit opt-in; IDs are taken from the local options, never guessed.

@@ -65,6 +65,16 @@ def render(opts):
         calendar.append({"entity":entity,"name":name,"color":color})
     if not 1<=len(calendar)<=16:
         raise ConfigError("Mindestens einen und höchstens 16 Familienkalender konfigurieren")
+    for field,name,color,icon in [
+        ("birthday_calendar","Geburtstage","#e879f9","mdi:cake-variant"),
+        ("holiday_calendar","Feiertage","#60a5fa","mdi:calendar-star"),
+        ("vacation_calendar","Ferien","#2dd4bf","mdi:beach"),
+    ]:
+        entity=optional_entity(opts,field,{"calendar"})
+        if entity:
+            if entity in seen: raise ConfigError("Kalender doppelt")
+            seen.add(entity)
+            calendar.append({"entity":entity,"name":name,"color":color,"icon":icon})
     month=[x["entity"] for x in calendar]
     waste=optional_entity(opts,"waste_calendar",{"calendar"})
     stable=optional_entity(opts,"stable_calendar",{"calendar"})
@@ -93,7 +103,32 @@ def render(opts):
     cards=d["views"][0]["cards"][0]["cards"]
     week=next(x for x in cards if x["type"]=="custom:week-planner-card")
     week["calendars"]=calendar
+    week["card_mod"]["style"] += """
+@media (max-width: 1100px) and (min-width: 640px) {
+  .day { padding: 3px; }
+  .day .date .number { font-size: clamp(29px, 3.8vw, 42px) !important; }
+  .day .date .text { font-size: 12px !important; }
+  .event { font-size: 13px; overflow-wrap: anywhere; }
+}
+"""
     d["views"][1]["cards"][0]["entities"]=month
+    minutes=opts.get("reminder_minutes",0)
+    if type(minutes) is not int or not 0<=minutes<=240: raise ConfigError("Erinnerung: 0–240 Minuten")
+    if minutes:
+        # Calendar entities expose their next event only; no all-day reminders.
+        family=[c["entity"] for c in opts["calendars"]]
+        import json
+        footer=next(c for c in cards[1:] if c["type"]=="markdown")
+        reminder=("{% for cal in "+json.dumps(family)+" %}"
+                  "{% set start = as_timestamp(state_attr(cal,'start_time'), none) %}"
+                  "{% set msg = state_attr(cal,'message') %}"
+                  "{% if start is not none and msg and state_attr(cal,'all_day') == false "
+                  "and ns.items | length < 6 and 0 < start - as_timestamp(now()) <= "+str(minutes*60)+" %}"
+                  "{% set ns.items = ns.items + ['🔔 ' ~ (msg | truncate(42,true,'…')) ~ ' · ' ~ "
+                  "(((start - as_timestamp(now())) / 60) | round(0,'ceil') | int | string) ~ ' Min.'] %}"
+                  "{% endif %}{% endfor %}")
+        # Compute reminder before final rendering, keeping the footer's existing height.
+        footer["content"]=footer["content"].replace("{{ ns.items | join",reminder+"{{ ns.items | join")
     header=cards[0]["cards"]
     if not opts.get("weather_warnings",True):
         header[1]["content"]="&nbsp;"
