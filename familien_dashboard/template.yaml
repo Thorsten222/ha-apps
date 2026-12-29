@@ -1,0 +1,178 @@
+title: Familienkalender
+wallpanel:
+  enabled: false
+  idle_time: 0
+  profile_entity: input_select.fd_night_placeholder
+  profiles:
+    tag:
+      idle_time: 0
+    nacht:
+      idle_time: 120
+      show_images: false
+      black_screen_after_time: 1
+      fade_in_time: 0.5
+      stop_screensaver_on_mouse_click: true
+      disable_screensaver_on_browser_mod_popup: true
+      screensaver_buttons: []
+      cards: []
+      badges: []
+      views: []
+      style:
+        wallpanel-screensaver-overlay:
+          background: '#000000'
+    user.fd_user_placeholder:
+      enabled: true
+      fullscreen: true
+      hide_toolbar: true
+      hide_sidebar: true
+kiosk_mode:
+  user_settings:
+  - users:
+    - FD_DISPLAY_PLACEHOLDER
+    kiosk: true
+views:
+- title: Woche
+  path: kalender
+  icon: mdi:calendar-week
+  type: panel
+  cards:
+  - type: vertical-stack
+    cards:
+    - type: horizontal-stack
+      cards:
+      - type: markdown
+        text_only: true
+        content: '{% set tage = [''Mo.'', ''Di.'', ''Mi.'', ''Do.'', ''Fr.'', ''Sa.'', ''So.''] %}
+
+          **{{ now().strftime(''%H:%M'') }}**
+
+
+          {{ tage[now().weekday()] }} {{ now().strftime(''%d.%m.%Y'') }}
+
+          '
+        card_mod:
+          style:
+            ha-markdown$: 'p { text-align: left; font-size: 42px; font-variant-numeric: tabular-nums; line-height: 1; margin: 0; }
+
+              p + p { font-size: 17px !important; color: var(--secondary-text-color); line-height: 1.2; margin-top: 3px; }
+
+              '
+            .: 'ha-card { padding: 5px 8px !important; background: transparent !important; border: none !important; box-shadow: none !important; height: 72px; min-height: 72px; overflow: hidden; box-sizing: border-box; }
+
+              '
+      - type: markdown
+        text_only: true
+        content: "{%- set ns = namespace(names=[], level=0) -%}\n{%- for entity in integration_entities('dwd_weather_warnings') -%}\n  {%- if has_value(entity) -%}\n    {%- for i in range(1, (state_attr(entity, 'warning_count') | int(0)) + 1) -%}\n      {%- set start = as_timestamp(state_attr(entity, 'warning_' ~ i ~ '_start'), none) -%}\n      {%- set end = as_timestamp(state_attr(entity, 'warning_' ~ i ~ '_end'), none) -%}\n      {%- set name = state_attr(entity, 'warning_' ~ i ~ '_name') -%}\n      {%- if start is not none and end is not none and start <= as_timestamp(now()) < end and name -%}\n        {%- if name not in ns.names -%}{%- set ns.names = ns.names + [name] -%}{%- endif -%}\n        {%- set ns.level = [ns.level, state_attr(entity, 'warning_' ~ i ~ '_level') | int(0)] | max -%}\n      {%- endif -%}\n    {%- endfor -%}\n  {%- endif -%}\n{%- endfor -%}\n{% if ns.names %}\n{{ '\U0001F534' if ns.level >= 3 else '⚠️' }} **{{ ns.names[:2] | join(' · ') }}**{% if ns.names | length\
+          \ > 2 %} (+{{ ns.names | length - 2 }}){% endif %}\n{% else %}\n&nbsp;\n{% endif %}\n"
+        card_mod:
+          style:
+            ha-markdown$: 'p { text-align: center; font-size: 17px; line-height: 1.25; margin: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+              '
+            .: 'ha-card { padding: 5px 8px !important; background: transparent !important; border: none !important; box-shadow: none !important; height: 72px; min-height: 72px; overflow: hidden; box-sizing: border-box; }
+
+              ha-card { display: flex; align-items: center; justify-content: center; }
+
+              '
+      - type: markdown
+        text_only: true
+        content: '{% set t = states(''sensor.fd_temperature_placeholder'') | float(none) %}
+
+          {% set w = states(''sensor.fd_wind_placeholder'') | float(none) %}
+
+          {% set r = states(''sensor.fd_rain_placeholder'') | float(none) %}
+
+          🌡️ **{{ (t | round(1) | string | replace(''.'', '','')) if t is not none else ''–'' }} °C** · 💨 {{ w | round(0) | int if w is not none else ''–'' }} km/h · {% if r is none %}Niederschlag unbekannt{% elif r > 0 %}🌧️ Regen{% else %}Trocken{% endif %}
+
+
+          👕 {% if t is none %}Keine Kleidungsempfehlung verfügbar{% elif t < 0 %}Winterjacke, Mütze und Handschuhe{% elif t < 5 %}Winterjacke und warme Kleidung{% elif t < 12 %}Warme Jacke und lange Hose{% elif t < 17 %}Übergangsjacke und Pullover{% elif t < 21 %}Leichte Jacke{% elif t < 26 %}T-Shirt und leichte Kleidung{% else %}Sommerkleidung und Sonnenschutz{% endif %}{% if r is not none and r > 0 %} · ☔ Regenschutz{% endif %}{% if w is not none and w >= 30 %} · Winddichte Kleidung{% endif %}
+
+          '
+        card_mod:
+          style:
+            ha-markdown$: 'p { text-align: right; font-size: 17px; line-height: 1.3; margin: 0; }
+
+              p + p { font-size: 13px !important; color: var(--secondary-text-color); font-weight: normal; line-height: 1.2; margin-top: 5px; }
+
+              '
+            .: 'ha-card { padding: 5px 8px !important; background: transparent !important; border: none !important; box-shadow: none !important; height: 72px; min-height: 72px; overflow: hidden; box-sizing: border-box; }
+
+              '
+    - type: custom:week-planner-card
+      days: 7
+      startingDay: yesterday
+      locale: de
+      columns:
+        extraLarge: 7
+        large: 7
+        medium: 7
+        small: 7
+        extraSmall: 2
+      showNavigation: true
+      showLegend: true
+      legendToggle: true
+      noCardBackground: true
+      hideDaysWithoutEvents: false
+      hideWeekend: false
+      combineSimilarEvents: false
+      calendars: []
+      texts:
+        today: Heute
+        tomorrow: Morgen
+        yesterday: Gestern
+        noEvents: Keine Termine
+        fullDay: Ganztägig
+        moreEvents: Weitere Termine
+      card_mod:
+        style: ".day { box-sizing: border-box; min-height: 50vh; padding: 4px; }\n.day.today { background: rgba(100,150,200,0.13); border-radius: 12px; }\n.day.yesterday { opacity: 0.65; }\n.event { font-size: 16px; padding: 6px; border-radius: 8px; }\n.day .date { min-height: 50px; white-space: nowrap; }\n.day .date .number { display: inline-block; font-size: 52px !important; line-height: 50px !important; font-weight: 400; vertical-align: middle; margin-right: 4px; font-variant-numeric: tabular-nums; }\n.day .date .text { display: inline-flex !important; flex-direction: column; justify-content: flex-end; align-items: flex-start; vertical-align: middle; font-size: 16px !important; line-height: 19px !important; height: 44px; gap: 3px; overflow: visible; white-space: nowrap; }\n@supports selector(.day:has(.event)) {\n  .day { --papier: 0px; --rest: 0px; --bio: 0px; --wertstoff: 0px; --sonstige: 0px; --stall: 0px; --stall-svg: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'\
+          \ viewBox='0 0 16 16'%3E%3Cpath fill='%23fbbf24' d='M8 1C5 1 2.5 6 2.5 10a5.5 5.5 0 0 0 11 0C13.5 6 11 1 8 1Z'/%3E%3C/svg%3E\"); }\n  .day:has(.event[data-entity=\"calendar.fd_waste_placeholder\"][data-summary*=\"papier\" i], .event[data-entity=\"calendar.fd_waste_placeholder\"][data-summary*=\"blau\" i], .event[data-entity=\"calendar.fd_waste_placeholder\"][data-summary*=\"pappe\" i]) { --papier: 19px; }\n  .day:has(.event[data-entity=\"calendar.fd_waste_placeholder\"][data-summary*=\"rest\" i], .event[data-entity=\"calendar.fd_waste_placeholder\"][data-summary*=\"grau\" i]) { --rest: 19px; }\n  .day:has(.event[data-entity=\"calendar.fd_waste_placeholder\"][data-summary*=\"bio\" i], .event[data-entity=\"calendar.fd_waste_placeholder\"][data-summary*=\"braun\" i]) { --bio: 19px; }\n  .day:has(.event[data-entity=\"calendar.fd_waste_placeholder\"][data-summary*=\"wertstoff\" i], .event[data-entity=\"calendar.fd_waste_placeholder\"][data-summary*=\"gelb\" i], .event[data-entity=\"\
+          calendar.fd_waste_placeholder\"][data-summary*=\"verpackung\" i]) { --wertstoff: 19px; }\n  .day:has(.event[data-entity=\"calendar.fd_waste_placeholder\"]:not([data-summary*=\"papier\" i], [data-summary*=\"blau\" i], [data-summary*=\"pappe\" i], [data-summary*=\"rest\" i], [data-summary*=\"grau\" i], [data-summary*=\"bio\" i], [data-summary*=\"braun\" i], [data-summary*=\"wertstoff\" i], [data-summary*=\"gelb\" i], [data-summary*=\"verpackung\" i])) { --sonstige: 19px; }\n  .day:has(.event[data-entity=\"calendar.fd_stable_placeholder\"]) { --stall: 19px; }\n  /* Grün nur wenn jeder ICS-Dienst dieses Datums nachweislich erledigt ist. */\n  {% for d in states('sensor.fd_completed_placeholder').split(',') | select('match', '^\\d{4}-\\d{2}-\\d{2}$') %}\n  .day[data-year=\"{{ d[:4] }}\"][data-month=\"{{ d[5:7] | int }}\"][data-date=\"{{ d[8:10] | int }}\"],\n  .day:has(.date [data-year=\"{{ d[:4] }}\"][data-month=\"{{ d[5:7] | int }}\"][data-date=\"{{ d[8:10] | int }}\"]) { --stall-svg:\
+          \ url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2322c55e' d='M8 1C5 1 2.5 6 2.5 10a5.5 5.5 0 0 0 11 0C13.5 6 11 1 8 1Z'/%3E%3C/svg%3E\"); }\n  {% endfor %}\n  .day .date .text::before {\n    content: \"\"; display: block; flex: 0 0 19px; height: 19px; pointer-events: none;\n    width: calc(var(--papier) + var(--rest) + var(--bio) + var(--wertstoff) + var(--sonstige) + var(--stall));\n    background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2360a5fa' d='M2 3h12v2H2zM4 6h8l-1 9H5zM6 1h4v2H6z'/%3E%3C/svg%3E\"),\n      url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%239ca3af' d='M2 3h12v2H2zM4 6h8l-1 9H5zM6 1h4v2H6z'/%3E%3C/svg%3E\"),\n      url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23b77945' d='M2 3h12v2H2zM4 6h8l-1 9H5zM6 1h4v2H6z'/%3E%3C/svg%3E\"\
+          ),\n      url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23eab308' d='M2 3h12v2H2zM4 6h8l-1 9H5zM6 1h4v2H6z'/%3E%3C/svg%3E\"),\n      url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23cbd5e1' d='M2 3h12v2H2zM4 6h8l-1 9H5zM6 1h4v2H6z'/%3E%3C/svg%3E\"),\n      var(--stall-svg);\n    background-size: var(--papier) 18px, var(--rest) 18px, var(--bio) 18px, var(--wertstoff) 18px, var(--sonstige) 18px, var(--stall) 18px;\n    background-position: 0px center, var(--papier) center, calc(var(--papier) + var(--rest)) center, calc(var(--papier) + var(--rest) + var(--bio)) center, calc(var(--papier) + var(--rest) + var(--bio) + var(--wertstoff)) center, calc(var(--papier) + var(--rest) + var(--bio) + var(--wertstoff) + var(--sonstige)) center;\n    background-repeat: no-repeat;\n  }\n  .day:has(.date .text) .event[data-entity=\"calendar.fd_waste_placeholder\"],\n  .day:has(.date\
+          \ .text) .event[data-entity=\"calendar.fd_stable_placeholder\"] { display: none !important; }\n}\n"
+    - type: markdown
+      text_only: true
+      content: "{%- set ns = namespace(items=[]) -%}\n{%- if is_state('input_boolean.fd_mail_placeholder', 'on') -%}{%- set ns.items = ns.items + ['\U0001F4EC Neue Post'] -%}{%- endif -%}\n{%- if is_state('input_boolean.fd_laundry_placeholder', 'on') -%}{%- set ns.items = ns.items + ['\U0001F9FA Wäsche fertig'] -%}{%- endif -%}\n{%- set essen = states('input_text.fd_meal_placeholder') -%}\n{%- if essen.startswith(now().date().isoformat() ~ '|') and essen[11:] -%}{%- set ns.items = ns.items + ['\U0001F374 ' ~ (essen[11:] | truncate(75, true, '…'))] -%}{%- endif -%}\n{%- set lists = ['todo.fd_shopping_placeholder'] -%}\n{%- if lists | length > 0 and has_value(lists[0]) -%}\n  {%- set count = states(lists[0]) | int(0) -%}\n  {%- set ns.items = ns.items + ['[\U0001F6D2 ' ~ count ~ ' Artikel](/dashboard-familienkalender/einkauf)'] -%}\n{%- endif -%}\n{{ ns.items | join('   ·   ') if ns.items else '&nbsp;' }}\n"
+      card_mod:
+        style:
+          ha-markdown$: 'p { margin: 0; font-size: 16px; text-align: center; line-height: 1.3; overflow-wrap: anywhere; }
+
+            a { color: var(--primary-text-color); text-decoration: none; }
+
+            '
+          .: 'ha-card { background: transparent !important; box-shadow: none !important; border: none !important; padding: 6px 8px !important; min-height: 32px; }
+
+            '
+    - type: iframe
+      url: https://dagammla.gitlab.io/keep-silk-open/iframe.html
+      aspect_ratio: 3%
+      card_mod:
+        style: 'ha-card { opacity: 0 !important; background: transparent !important; border: none !important; box-shadow: none !important; }
+
+          '
+- title: Monat
+  path: monat
+  icon: mdi:calendar-month
+  type: panel
+  cards:
+  - type: calendar
+    initial_view: dayGridMonth
+    show_add_event: true
+    add_event_style: header
+    entities: []
+- title: Einkauf
+  path: einkauf
+  icon: mdi:cart-outline
+  type: panel
+  subview: true
+  cards:
+  - type: vertical-stack
+    cards:
+    - type: button
+      name: Zum Familienkalender
+      icon: mdi:arrow-left
+      tap_action:
+        action: navigate
+        navigation_path: /dashboard-familienkalender/kalender
+    - type: todo-list
+      entity: todo.fd_shopping_placeholder
