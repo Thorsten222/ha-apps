@@ -77,6 +77,7 @@ def render(opts):
         "sensor.fd_temperature_placeholder":("temperature_entity",{"sensor"}),
         "sensor.fd_wind_placeholder":("wind_entity",{"sensor"}),
         "sensor.fd_rain_placeholder":("rain_entity",{"sensor"}),
+        "sensor.fd_rain_today_placeholder":("rain_today_entity",{"sensor"}),
         "sensor.fd_completed_placeholder":("stable_completed_entity",{"sensor"}),
         "input_boolean.fd_mail_placeholder":("mail_entity",{"input_boolean","binary_sensor"}),
         "input_boolean.fd_laundry_placeholder":("laundry_entity",{"input_boolean","binary_sensor"}),
@@ -96,7 +97,7 @@ def render(opts):
     header=cards[0]["cards"]
     if not opts.get("weather_warnings",True):
         header[1]["content"]="&nbsp;"
-    if not any(opts.get(k) for k in ("temperature_entity","wind_entity","rain_entity")):
+    if not any(opts.get(k) for k in ("temperature_entity","wind_entity","rain_entity","rain_today_entity")):
         header[2]["content"]="&nbsp;"
     if not opts.get("keep_silk_open",False):
         cards[:]=[c for c in cards if c["type"]!="iframe"]
