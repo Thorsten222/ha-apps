@@ -1,6 +1,6 @@
 name: bohl.it FamilienDashboard
 description: Familienkalender mit lokalen Einstellungen, ohne GitHub-Token
-version: "1.1.0"
+version: "1.4.0"
 slug: familien_dashboard
 arch:
   - aarch64
@@ -21,12 +21,17 @@ options:
   title: Familienkalender
   dashboard_slug: dashboard-familienkalender
   calendars: []
+  birthday_calendar: ""
+  holiday_calendar: ""
+  vacation_calendar: ""
+  reminder_minutes: 0
   waste_calendar: ""
   stable_calendar: ""
   stable_completed_entity: ""
   temperature_entity: ""
   wind_entity: ""
   rain_entity: ""
+  rain_today_entity: ""
   mail_entity: ""
   laundry_entity: ""
   meal_entity: ""
@@ -36,6 +41,17 @@ options:
   display_name: ""
   night_mode_entity: ""
   browser_id: ""
+  camera_entity: ""
+  doorbell_entity: ""
+  camera_timeout_seconds: 30
+  night_schedule: false
+  day_start: "06:30"
+  night_start: "22:00"
+  meal_calendars: []
+  export_helpers: false
+  browser_activity_entity: ""
+  browser_path_entity: ""
+  return_after_minutes: 0
   refresh_echo: false
   keep_silk_open: false
 schema:
@@ -45,12 +61,17 @@ schema:
     - name: str
       entity: str
       color: str
+  birthday_calendar: str?
+  holiday_calendar: str?
+  vacation_calendar: str?
+  reminder_minutes: int(0,240)
   waste_calendar: str?
   stable_calendar: str?
   stable_completed_entity: str?
   temperature_entity: str?
   wind_entity: str?
   rain_entity: str?
+  rain_today_entity: str?
   mail_entity: str?
   laundry_entity: str?
   meal_entity: str?
@@ -60,5 +81,17 @@ schema:
   display_name: str?
   night_mode_entity: str?
   browser_id: str?
+  camera_entity: str?
+  doorbell_entity: str?
+  camera_timeout_seconds: int(5,180)
+  night_schedule: bool
+  day_start: str
+  night_start: str
+  meal_calendars:
+    - str
+  export_helpers: bool
+  browser_activity_entity: str?
+  browser_path_entity: str?
+  return_after_minutes: int(0,60)
   refresh_echo: bool
   keep_silk_open: bool
