@@ -82,7 +82,9 @@ views:
 
           {% set r = states(''sensor.fd_rain_placeholder'') | float(none) %}
 
-          🌡️ **{{ (t | round(1) | string | replace(''.'', '','')) if t is not none else ''–'' }} °C** · 💨 {{ w | round(0) | int if w is not none else ''–'' }} km/h · {% if r is none %}Niederschlag unbekannt{% elif r > 0 %}🌧️ Regen{% else %}Trocken{% endif %}
+          {% set rt = states(''sensor.fd_rain_today_placeholder'') | float(none) %}
+
+          🌡️ **{{ (t | round(1) | string | replace(''.'', '','')) if t is not none else ''–'' }} °C** · 💨 {{ w | round(0) | int if w is not none else ''–'' }} km/h · {% if r is none %}Niederschlag unbekannt{% elif r > 0 %}🌧️ Regen{% else %}Trocken{% endif %}{% if rt is not none %} · Heute {{ rt | round(1) }} mm{% endif %}
 
 
           👕 {% if t is none %}Keine Kleidungsempfehlung verfügbar{% elif t < 0 %}Winterjacke, Mütze und Handschuhe{% elif t < 5 %}Winterjacke und warme Kleidung{% elif t < 12 %}Warme Jacke und lange Hose{% elif t < 17 %}Übergangsjacke und Pullover{% elif t < 21 %}Leichte Jacke{% elif t < 26 %}T-Shirt und leichte Kleidung{% else %}Sommerkleidung und Sonnenschutz{% endif %}{% if r is not none and r > 0 %} · ☔ Regenschutz{% endif %}{% if w is not none and w >= 30 %} · Winddichte Kleidung{% endif %}
