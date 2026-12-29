@@ -6,3 +6,7 @@ optional aktuelle Wetterwerte, Warnungen und Kleidungsempfehlung,
 Müll/Stalldienst-Symbole, Einkaufsübersicht und weitere lokale Statuswerte.
 Nutzt die vorhandenen Home-Assistant-Kalender. Persönliche Informationen
 werden nur in der lokalen App-Konfiguration gespeichert.
+
+Ab 1.2.0 optional Tagesniederschlag und lokaler Paketexport für
+Eingangskamera/Klingel, Tag-/Nacht-Zeitplan, Essenskalender und Helfer.
+Die Zusatzautomationen werden nicht automatisch installiert.
